@@ -3,6 +3,7 @@
 # Lines ending in NEW or CHANGED are different from Step 4.
 
 import os
+import random
 import pygame
 
 # === SETUP ===
@@ -13,25 +14,49 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 pygame.init()                                  # Start PyGame so we can use it
 screen = pygame.display.set_mode((600, 700))   # Create a 600 by 700 pixel window
-pygame.display.set_caption("Pioneer Clicker")  # Text shown in the window's title bar
+pygame.display.set_caption("Finnegan Sutherland - Best clicker game!")  # Text shown in the window's title bar
 font = pygame.font.Font(None, 48)              # Default font, size 48
 clock = pygame.time.Clock()                    # Controls how fast the loop runs
 
 # Load Pete's picture and the Store logo (the upgrade button).
 # Pete's file is 535 x 466 pixels, too big for the window, so we shrink it.
-click_img = pygame.image.load("pete.png")
-logo_img = pygame.image.load("Store.png")
+click_img = pygame.image.load(os.path.join("ii-gf-free-mix-1326", "drumset.jpg"))
+logo_img = pygame.image.load("guitar.png")
+logo_img = pygame.transform.scale(logo_img, (190, 100))
 click_img = pygame.transform.scale(click_img, (300, 261))
+
+
+pygame.mixer.music.load("lnplusmusic-pop-pop-music-641624.mp3")
+pygame.mixer.music.set_volume(0.01)
+pygame.mixer.music.play(-1)
+
+drum_img = pygame.image.load("gleaming-chrome-snare-drum-musicians-essential/drum.jpg")
+drum_img = pygame.transform.scale(drum_img, (120, 120))
+drum_sound = pygame.mixer.Sound("new drum sound.mp3")
+drum_channel = pygame.mixer.Channel(0)
 
 # A "rect" is a rectangle that holds the position and size of an image.
 # We use rects to know where to draw images and to detect mouse clicks.
 click_rect = click_img.get_rect(topleft=(150, 30))    # Pete sits near the top
 logo_rect = logo_img.get_rect(topleft=(180, 540))     # Logo sits below the text
+drum_rect = drum_img.get_rect(topleft=(10, 10))
 
 # === GAME VARIABLES ===
 score = 0     # How many points the player has earned
 ppc = 1       # Points Per Click, how much each click is worth
 cost = 100    # How much the next upgrade costs
+drum_playing = False
+background_color = (255, 255, 255)
+rainbow_colors = [
+    (255, 0, 0),
+    (255, 127, 0),
+    (255, 255, 0),
+    (0, 128, 0),
+    (0, 0, 255),
+    (75, 0, 130),
+    (148, 0, 211),
+]
+rainbow_until = 0
 
 # === MAIN GAME LOOP ===
 # This loop runs over and over until the player closes the window.
@@ -45,10 +70,20 @@ while running:
             running = False                  # Player clicked the X to close the window
 
         if event.type == pygame.MOUSEBUTTONDOWN:
+            if screen.get_rect().collidepoint(event.pos) and random.randint(1, 100) == 1:
+                background_color = random.choice(rainbow_colors)
+                rainbow_until = pygame.time.get_ticks() + 5000
+
             # Did the player click on Pete?
             # collidepoint checks if the mouse position is inside the rect.
             if click_rect.collidepoint(event.pos):
                 score = score + ppc          # Reward the player with ppc points
+
+            if drum_rect.collidepoint(event.pos):
+                score = score + 50
+                pygame.mixer.music.pause()
+                drum_channel.play(drum_sound, maxtime=2000)
+                drum_playing = True
 
             # Did the player click on the logo AND have enough score to afford it?
             if logo_rect.collidepoint(event.pos) and score >= cost:
@@ -56,12 +91,21 @@ while running:
                 ppc = ppc + 1                # Each click is now worth one more point
                 cost = int(cost * 1.5)       # NEW: next upgrade costs 50 percent more
 
+    if drum_playing and not drum_channel.get_busy():
+        pygame.mixer.music.unpause()
+        drum_playing = False
+
+    if rainbow_until and pygame.time.get_ticks() >= rainbow_until:
+        background_color = (255, 255, 255)
+        rainbow_until = 0
+
     # --- Draw everything to the screen ---
     # Always fill the background first, otherwise old frames stay visible.
-    screen.fill((255, 255, 255))             # White. Colors are (Red, Green, Blue).
+    screen.fill(background_color)            # White normally; briefly a random rainbow color.
 
     # blit means "paste this image onto the screen at this position".
     screen.blit(click_img, click_rect)
+    screen.blit(drum_img, drum_rect)
 
     # font.render turns a string into a text image. Then we blit it onto the screen.
     # The True means "smooth the edges". (0, 0, 0) is black.
